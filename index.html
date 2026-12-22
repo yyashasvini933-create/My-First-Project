@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProjectHub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <h1>Project<span>Hub</span></h1>
+      <p>Your student project workspace</p>
+      <div class="auth-tabs">
+        <button onclick="showAuth('login')">Login</button>
+        <button onclick="showAuth('signup')">Sign Up</button>
+      </div>
+      <div id="loginForm">
+        <input id="loginEmail" type="email" placeholder="Email">
+        <input id="loginPassword" type="password" placeholder="Password">
+        <button class="primary-btn" onclick="login()">Login</button>
+      </div>
+      <div id="signupForm" class="hidden">
+        <input id="signupName" placeholder="Full name">
+        <input id="signupEmail" type="email" placeholder="Email">
+        <input id="signupPassword" type="password" placeholder="Password">
+        <button class="primary-btn" onclick="signup()">Create Account</button>
+      </div>
+      <p id="authMessage"></p>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <h2>Project<span>Hub</span></h2>
+      <p class="side-label">WORKSPACE</p>
+      <nav>
+        <a onclick="showPage('dashboard')" class="active">▦ Dashboard</a>
+        <a onclick="showPage('portfolio')">◉ My Portfolio</a>
+        <a onclick="showPage('projects')">▣ My Projects</a>
+        <a onclick="showPage('students')">♧ Explore Students</a>
+        <a onclick="showPage('collaboration')">♧ Project Collaboration</a>
+        <a onclick="showPage('github')">⌘ GitHub Activity</a>
+        <a onclick="showPage('analytics')">▥ Analytics</a>
+        <a onclick="showPage('chatbot')">✧ AI Chatbot</a>
+      </nav>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">Dashboard</h2>
+          <p>Welcome to your project workspace!</p>
+        </div>
+        <div class="user-pill" id="userDisplay">Student</div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="page">
+        <h2>Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card"><p>Total Projects</p><h2 id="totalProjects">0</h2></div>
+          <div class="stat-card"><p>Completed Tasks</p><h2 id="completedTasks">0</h2></div>
+          <div class="stat-card"><p>Team Projects</p><h2 id="teamProjects">0</h2></div>
+          <div class="stat-card"><p>Overall Progress</p><h2 id="overallProgress">0%</h2></div>
+        </div>
+        <div class="panel">
+          <h3>My Workspace</h3>
+          <p>Manage your projects, collaborate with teammates and track your progress.</p>
+          <button class="primary-btn" onclick="showPage('collaboration')">Open Collaboration</button>
+        </div>
+      </section>
+
+      <!-- PORTFOLIO -->
+      <section id="portfolio" class="page hidden">
+        <div class="panel">
+          <h2>My Portfolio</h2>
+          <label>Full Name</label>
+          <input id="portfolioName" placeholder="Enter your name">
+          <label>About Yourself</label>
+          <textarea id="portfolioAbout" placeholder="Tell us about yourself"></textarea>
+          <label>Department</label>
+          <input id="portfolioDept" placeholder="Artificial Intelligence and Machine Learning">
+          <label>Skills</label>
+          <input id="portfolioSkills" placeholder="Python, Java, HTML, CSS">
+          <button class="primary-btn" onclick="savePortfolio()">Save Portfolio</button>
+          <p id="portfolioMessage"></p>
+        </div>
+      </section>
+
+      <!-- MY PROJECTS -->
+      <section id="projects" class="page hidden">
+        <div class="panel">
+          <h2>Add New Project</h2>
+          <input id="projectName" placeholder="Project name">
+          <textarea id="projectDescription" placeholder="Project description"></textarea>
+          <input id="projectTech" placeholder="Technologies used">
+          <button class="primary-btn" onclick="addProject()">Add Project</button>
+        </div>
+        <div id="projectList" class="cards-grid"></div>
+      </section>
+
+      <!-- EXPLORE STUDENTS -->
+      <section id="students" class="page hidden">
+        <h2>Explore Students</h2>
+        <p>Discover students and their skills.</p>
+        <div id="studentList" class="cards-grid"></div>
+      </section>
+
+      <!-- PROJECT COLLABORATION -->
+      <section id="collaboration" class="page hidden">
+        <div class="section-heading">
+          <div>
+            <h2>Project Collaboration</h2>
+            <p>Plan, manage and track your team projects.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Create Team Project</h3>
+          <input id="teamProjectName" placeholder="Enter the project your team is working on">
+          <textarea id="teamDescription" placeholder="Project description and objectives"></textarea>
+          <label>Project Deadline</label>
+          <input id="teamDeadline" type="date">
+          <input id="teamMembers" placeholder="Team members (comma separated)">
+          <button class="primary-btn" onclick="createTeam()">Create Project</button>
+        </div>
+
+        <div id="teamList" class="team-list"></div>
+      </section>
+
+      <!-- GITHUB -->
+      <section id="github" class="page hidden">
+        <div class="panel">
+          <h2>GitHub Activity</h2>
+          <p>View your public GitHub repositories.</p>
+          <input id="githubUsername" placeholder="Enter GitHub username">
+          <button class="primary-btn" onclick="connectGithub()">Connect GitHub</button>
+          <p id="githubStatus"></p>
+          <div id="githubRepos"></div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section id="analytics" class="page hidden">
+        <h2>Project Analytics</h2>
+        <div class="stats-grid">
+          <div class="stat-card"><p>Total Projects</p><h2 id="analyticsProjects">0</h2></div>
+          <div class="stat-card"><p>Tasks Completed</p><h2 id="analyticsTasks">0</h2></div>
+          <div class="stat-card"><p>Progress</p><h2 id="analyticsProgress">0%</h2></div>
+        </div>
+        <div class="panel">
+          <h3>Team Project Progress</h3>
+          <div id="analyticsTeams"></div>
+        </div>
+      </section>
+
+      <!-- CHATBOT -->
+      <section id="chatbot" class="page hidden">
+        <div class="panel chatbot-panel">
+          <h2>AI Chatbot</h2>
+          <p>Ask questions about project planning and collaboration.</p>
+          <div id="chatMessages" class="chat-messages">
+            <div class="bot-message">Hi! How can I help you with your project?</div>
+          </div>
+          <div class="chat-input">
+            <input id="chatInput" placeholder="Ask something...">
+            <button class="primary-btn" onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- TEAM DETAILS MODAL -->
+  <div id="teamModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-btn" onclick="closeTeamModal()">✕</button>
+      <div id="teamModalContent"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
