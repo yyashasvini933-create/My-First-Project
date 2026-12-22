@@ -1,624 +1,675 @@
 
-const USERS_KEY = "projectHubUsers";
-const DATA_KEY = "projectHubData";
-const CURRENT_KEY = "projectHubCurrentEmail";
+const USERS_KEY = "projecthub_users_v2";
+const SESSION_KEY = "projecthub_session_v2";
 
-let currentEmail = localStorage.getItem(CURRENT_KEY);
-let data = {};
-let activeTeamId = null;
+let currentUser = null;
+let projects = [];
+let teams = [];
 
-function getUsers() {
-  return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+const demoStudents = [
+    { name: "Aaradhya", department: "AI & ML", year: "2nd Year", skills: ["Python", "HTML", "CSS"], about: "Interested in AI and web development." },
+    { name: "Ananya", department: "Computer Science", year: "2nd Year", skills: ["Java", "SQL", "Python"], about: "Enjoys building software applications." },
+    { name: "Kavya", department: "AI & ML", year: "2nd Year", skills: ["C", "Java", "Web Development"], about: "Passionate about technology." },
+    { name: "Vidyashree", department: "Information Science", year: "2nd Year", skills: ["Python", "Data Science"], about: "Interested in data and analytics." },
+    { name: "Sukruthi", department: "Computer Science", year: "2nd Year", skills: ["JavaScript", "React"], about: "Learning modern web development." },
+    { name: "Riya", department: "AI & ML", year: "2nd Year", skills: ["Machine Learning", "Python"], about: "Exploring artificial intelligence." },
+    { name: "Pooja", department: "Electronics", year: "2nd Year", skills: ["C", "Arduino"], about: "Interested in electronics projects." },
+    { name: "Sneha", department: "Computer Science", year: "2nd Year", skills: ["Java", "HTML", "CSS"], about: "Enjoys collaborative projects." },
+    { name: "Meghana", department: "AI & ML", year: "2nd Year", skills: ["Python", "SQL"], about: "Interested in building useful applications." },
+    { name: "Divya", department: "Information Science", year: "2nd Year", skills: ["JavaScript", "Python"], about: "Learning full-stack development." },
+    { name: "Nandini", department: "Computer Science", year: "2nd Year", skills: ["C++", "Java"], about: "Interested in problem solving." },
+    { name: "Harshitha", department: "AI & ML", year: "2nd Year", skills: ["Python", "AI"], about: "Exploring AI-based solutions." }
+];
+
+function readUsers() {
+    try {
+        return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+    } catch {
+        return [];
+    }
 }
 
-function getAllData() {
-  return JSON.parse(localStorage.getItem(DATA_KEY) || "{}");
+function getUserKey(type) {
+    return "projecthub_" + type + "_" + currentUser.email.toLowerCase();
 }
 
-function saveData() {
-  const all = getAllData();
-  all[currentEmail] = data;
-  localStorage.setItem(DATA_KEY, JSON.stringify(all));
-  updateDashboard();
+function saveUserData() {
+    localStorage.setItem(getUserKey("projects"), JSON.stringify(projects));
+    localStorage.setItem(getUserKey("teams"), JSON.stringify(teams));
 }
 
-function loadData() {
-  const all = getAllData();
-  data = all[currentEmail] || {};
-  data.projects = data.projects || [];
-  data.teams = data.teams || [];
-  data.portfolio = data.portfolio || {};
-  data.teams.forEach(team => {
-    team.members = team.members || [];
-    team.tasks = team.tasks || [];
-    team.files = team.files || [];
-    team.updates = team.updates || [];
-  });
+function loadUserData() {
+    try {
+        projects = JSON.parse(localStorage.getItem(getUserKey("projects"))) || [
+            {
+                id: 1,
+                title: "AI Chatbot",
+                description: "A chatbot project to answer student questions.",
+                progress: 65,
+                github: ""
+            },
+            {
+                id: 2,
+                title: "Student Management System",
+                description: "A project to organize student information.",
+                progress: 35,
+                github: ""
+            },
+            {
+                id: 3,
+                title: "ProjectHub Website",
+                description: "Student project portfolio and progress tracking system.",
+                progress: 100,
+                github: ""
+            }
+        ];
+
+        teams = JSON.parse(localStorage.getItem(getUserKey("teams"))) || [];
+    } catch {
+        projects = [];
+        teams = [];
+    }
 }
 
-function showAuth(type) {
-  document.getElementById("loginForm").classList.toggle("hidden", type !== "login");
-  document.getElementById("signupForm").classList.toggle("hidden", type !== "signup");
-  document.getElementById("authMessage").textContent = "";
+function switchAuth(type) {
+    const login = type === "login";
+
+    document.getElementById("loginForm").classList.toggle("hidden", !login);
+    document.getElementById("signupForm").classList.toggle("hidden", login);
+    document.getElementById("loginTab").classList.toggle("active", login);
+    document.getElementById("signupTab").classList.toggle("active", !login);
+    document.getElementById("authMessage").textContent = "";
 }
 
-function signup() {
-  const name = document.getElementById("signupName").value.trim();
-  const email = document.getElementById("signupEmail").value.trim().toLowerCase();
-  const password = document.getElementById("signupPassword").value;
+function registerUser(event) {
+    event.preventDefault();
 
-  if (!name || !email || !password) {
-    return message("Please fill all fields.");
-  }
+    const name = document.getElementById("signupName").value.trim();
+    const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+    const password = document.getElementById("signupPassword").value;
 
-  const users = getUsers();
-  if (users[email]) return message("Account already exists. Please login.");
+    if (!name || !email || password.length < 6) {
+        document.getElementById("authMessage").textContent =
+            "Enter all details. Password must have at least 6 characters.";
+        return;
+    }
 
-  users[email] = { name, password };
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-  currentEmail = email;
-  localStorage.setItem(CURRENT_KEY, email);
-  loadData();
-  openApp();
+    const users = readUsers();
+
+    if (users.some(user => user.email === email)) {
+        document.getElementById("authMessage").textContent =
+            "This email is already registered. Please login.";
+        return;
+    }
+
+    users.push({ name, email, password });
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+    document.getElementById("loginEmail").value = email;
+    document.getElementById("loginPassword").value = password;
+    switchAuth("login");
+    document.getElementById("authMessage").textContent =
+        "Account created! Please login.";
+    document.getElementById("authMessage").style.color = "#54d6a0";
 }
 
-function login() {
-  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-  const password = document.getElementById("loginPassword").value;
-  const users = getUsers();
+function loginUser(event) {
+    event.preventDefault();
 
-  if (!users[email] || users[email].password !== password) {
-    return message("Invalid email or password.");
-  }
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password = document.getElementById("loginPassword").value;
 
-  currentEmail = email;
-  localStorage.setItem(CURRENT_KEY, email);
-  loadData();
-  openApp();
+    const user = readUsers().find(item =>
+        item.email === email && item.password === password
+    );
+
+    if (!user) {
+        document.getElementById("authMessage").textContent =
+            "Incorrect email or password. Please try again.";
+        document.getElementById("authMessage").style.color = "#ff737d";
+        return;
+    }
+
+    currentUser = user;
+    sessionStorage.setItem(SESSION_KEY, email);
+    openApplication();
 }
 
-function message(text) {
-  document.getElementById("authMessage").textContent = text;
+function openApplication() {
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+
+    const name = currentUser.name;
+    const firstLetter = name.charAt(0).toUpperCase();
+
+    document.getElementById("sidebarName").textContent = name;
+    document.getElementById("topbarName").textContent = name;
+    document.getElementById("sidebarAvatar").textContent = firstLetter;
+    document.getElementById("topbarAvatar").textContent = firstLetter;
+    document.getElementById("welcomeName").textContent = name.split(" ")[0];
+
+    loadUserData();
+    loadPortfolio();
+    showPage("dashboard");
+    updateDashboard();
 }
 
-function openApp() {
-  document.getElementById("authScreen").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-  const user = getUsers()[currentEmail];
-  document.getElementById("userDisplay").textContent = user.name;
-  renderPortfolio();
-  renderProjects();
-  renderTeams();
-  renderStudents();
-  updateDashboard();
-  showPage("dashboard");
+function logoutUser() {
+    sessionStorage.removeItem(SESSION_KEY);
+    currentUser = null;
+    document.getElementById("app").classList.add("hidden");
+    document.getElementById("authScreen").classList.remove("hidden");
+    document.getElementById("loginPassword").value = "";
+    switchAuth("login");
 }
 
-function logout() {
-  localStorage.removeItem(CURRENT_KEY);
-  location.reload();
+const pageDetails = {
+    dashboard: ["Dashboard", "Welcome back to your workspace."],
+    portfolio: ["My Portfolio", "Showcase your skills and achievements."],
+    projects: ["My Projects", "Manage and track your work."],
+    explore: ["Explore Students", "Discover student profiles and skills."],
+    collaboration: ["Project Collaboration", "Build and manage projects together."],
+    github: ["GitHub Activity", "Explore public GitHub repositories."],
+    analytics: ["Analytics", "Understand your project progress."],
+    chatbot: ["AI Chatbot", "Your ProjectHub assistant."]
+};
+
+function showPage(pageId, button) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    const page = document.getElementById(pageId);
+    if (!page) return;
+
+    page.classList.add("active");
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    const activeButton = button || document.querySelector(
+        `.nav-btn[onclick*="'${pageId}'"]`
+    );
+
+    if (activeButton) activeButton.classList.add("active");
+
+    document.getElementById("pageTitle").textContent = pageDetails[pageId][0];
+    document.getElementById("pageSubtitle").textContent = pageDetails[pageId][1];
+
+    if (pageId === "dashboard") renderDashboardProjects();
+    if (pageId === "projects") renderProjects();
+    if (pageId === "explore") renderExploreStudents();
+    if (pageId === "collaboration") renderTeams();
+    if (pageId === "analytics") renderAnalytics();
+
+    updateDashboard();
 }
 
-function showPage(page) {
-  document.querySelectorAll(".page").forEach(section => section.classList.add("hidden"));
-  document.getElementById(page).classList.remove("hidden");
-
-  document.querySelectorAll(".sidebar nav a").forEach(a => a.classList.remove("active"));
-  const link = [...document.querySelectorAll(".sidebar nav a")]
-    .find(a => a.getAttribute("onclick")?.includes(`'${page}'`));
-  if (link) link.classList.add("active");
-
-  const names = {
-    dashboard: "Dashboard",
-    portfolio: "My Portfolio",
-    projects: "My Projects",
-    students: "Explore Students",
-    collaboration: "Project Collaboration",
-    github: "GitHub Activity",
-    analytics: "Analytics",
-    chatbot: "AI Chatbot"
-  };
-  document.getElementById("pageTitle").textContent = names[page] || page;
-  if (page === "collaboration") renderTeams();
-  if (page === "analytics") updateDashboard();
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
 }
 
-/* PORTFOLIO */
+function updateDashboard() {
+    const total = projects.length;
+    const completed = projects.filter(project => Number(project.progress) === 100).length;
+    const average = total
+        ? Math.round(projects.reduce((sum, project) => sum + Number(project.progress), 0) / total)
+        : 0;
 
-function renderPortfolio() {
-  const p = data.portfolio;
-  document.getElementById("portfolioName").value = p.name || getUsers()[currentEmail].name;
-  document.getElementById("portfolioAbout").value = p.about || "";
-  document.getElementById("portfolioDept").value = p.department || "";
-  document.getElementById("portfolioSkills").value = p.skills || "";
+    document.getElementById("dashProjects").textContent = total;
+    document.getElementById("dashCompleted").textContent = completed;
+    document.getElementById("dashProgress").textContent = average + "%";
+    document.getElementById("dashTeams").textContent = teams.length;
 }
 
-function savePortfolio() {
-  data.portfolio = {
-    name: document.getElementById("portfolioName").value,
-    about: document.getElementById("portfolioAbout").value,
-    department: document.getElementById("portfolioDept").value,
-    skills: document.getElementById("portfolioSkills").value
-  };
-  saveData();
-  document.getElementById("portfolioMessage").textContent = "Portfolio saved successfully!";
+function projectCard(project) {
+    const progress = Math.max(0, Math.min(100, Number(project.progress) || 0));
+    const status = progress === 100 ? "Completed" : "In Progress";
+
+    return `
+        <div class="project-card">
+            <div class="card-top">
+                <div class="card-icon">▤</div>
+                <span class="status ${progress === 100 ? "" : "ongoing"}">${status}</span>
+            </div>
+            <h3>${escapeHTML(project.title)}</h3>
+            <p>${escapeHTML(project.description || "No description added.")}</p>
+            <div class="progress-info"><span>Progress</span><strong>${progress}%</strong></div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width:${progress}%"></div>
+            </div>
+        </div>
+    `;
 }
 
-/* MY PROJECTS */
+function renderDashboardProjects() {
+    const container = document.getElementById("dashboardProjects");
+    const recent = projects.slice(-3).reverse();
 
-function addProject() {
-  const name = document.getElementById("projectName").value.trim();
-  const description = document.getElementById("projectDescription").value.trim();
-  const tech = document.getElementById("projectTech").value.trim();
-
-  if (!name) return alert("Enter project name.");
-
-  data.projects.push({
-    id: Date.now(),
-    name,
-    description,
-    tech,
-    progress: 0
-  });
-
-  saveData();
-  renderProjects();
-  document.getElementById("projectName").value = "";
-  document.getElementById("projectDescription").value = "";
-  document.getElementById("projectTech").value = "";
+    container.innerHTML = recent.length
+        ? recent.map(projectCard).join("")
+        : '<div class="empty-state">No projects yet. Add your first project!</div>';
 }
 
 function renderProjects() {
-  const list = document.getElementById("projectList");
-  list.innerHTML = "";
+    const container = document.getElementById("projectList");
 
-  data.projects.forEach(project => {
-    const card = document.createElement("div");
-    card.className = "project-card";
-    card.innerHTML = `
-      <h3>${escapeHTML(project.name)}</h3>
-      <p>${escapeHTML(project.description || "No description added.")}</p>
-      <p><b>Technologies:</b> ${escapeHTML(project.tech || "Not specified")}</p>
-      <p><b>Progress:</b> ${project.progress || 0}%</p>
-      <button class="danger-btn" onclick="deleteProject(${project.id})">Delete</button>
-    `;
-    list.appendChild(card);
-  });
+    if (!projects.length) {
+        container.innerHTML = '<div class="empty-state">No projects added yet. Click Add New Project to start.</div>';
+        renderDashboardProjects();
+        return;
+    }
+
+    container.innerHTML = projects.map(project => `
+        <div class="project-card">
+            <div class="card-top">
+                <div class="card-icon">▤</div>
+                <span class="status ${Number(project.progress) === 100 ? "" : "ongoing"}">
+                    ${Number(project.progress) === 100 ? "Completed" : "In Progress"}
+                </span>
+            </div>
+            <h3>${escapeHTML(project.title)}</h3>
+            <p>${escapeHTML(project.description || "No description added.")}</p>
+            <div class="progress-info"><span>Project Progress</span><strong>${project.progress}%</strong></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${project.progress}%"></div></div>
+            ${project.github ? `<p>GitHub: <a href="${escapeHTML(project.github)}" target="_blank" rel="noopener">Open repository</a></p>` : ""}
+            <div class="card-actions">
+                <button class="small-btn" onclick="editProject(${project.id})">Edit</button>
+                <button class="small-btn" onclick="updateProjectProgress(${project.id})">Update Progress</button>
+                <button class="small-btn danger" onclick="deleteProject(${project.id})">Delete</button>
+            </div>
+        </div>
+    `).join("");
+
+    renderDashboardProjects();
+}
+
+function addProject() {
+    const title = prompt("Enter project title:");
+    if (!title || !title.trim()) return;
+
+    const description = prompt("Enter project description:") || "";
+    const github = prompt("Enter GitHub repository URL (optional):") || "";
+
+    projects.push({
+        id: Date.now(),
+        title: title.trim(),
+        description: description.trim(),
+        progress: 0,
+        github: github.trim()
+    });
+
+    saveUserData();
+    renderProjects();
+    updateDashboard();
+}
+
+function editProject(id) {
+    const project = projects.find(item => item.id === id);
+    if (!project) return;
+
+    const title = prompt("Edit project title:", project.title);
+    if (title === null || !title.trim()) return;
+
+    const description = prompt("Edit project description:", project.description);
+    if (description === null) return;
+
+    project.title = title.trim();
+    project.description = description.trim();
+
+    saveUserData();
+    renderProjects();
+}
+
+function updateProjectProgress(id) {
+    const project = projects.find(item => item.id === id);
+    if (!project) return;
+
+    const value = prompt("Enter progress from 0 to 100:", project.progress);
+    if (value === null) return;
+
+    const progress = Number(value);
+
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+        alert("Please enter a number between 0 and 100.");
+        return;
+    }
+
+    project.progress = progress;
+    saveUserData();
+    renderProjects();
+    updateDashboard();
 }
 
 function deleteProject(id) {
-  if (!confirm("Delete this project?")) return;
-  data.projects = data.projects.filter(p => p.id !== id);
-  saveData();
-  renderProjects();
+    if (!confirm("Are you sure you want to delete this project?")) return;
+
+    projects = projects.filter(project => project.id !== id);
+    saveUserData();
+    renderProjects();
+    updateDashboard();
 }
 
-/* EXPLORE STUDENTS */
+function savePortfolio() {
+    const portfolio = {
+        name: document.getElementById("portfolioName").value.trim(),
+        department: document.getElementById("portfolioDepartment").value.trim(),
+        about: document.getElementById("portfolioAbout").value.trim(),
+        skills: document.getElementById("portfolioSkills").value.trim(),
+        achievements: document.getElementById("portfolioAchievements").value.trim()
+    };
 
-const sampleStudents = [
-  ["Aarav Sharma", "Python, Java, AI/ML"],
-  ["Ananya Rao", "HTML, CSS, JavaScript"],
-  ["Rahul Kumar", "C, C++, DSA"],
-  ["Priya Nair", "Python, Data Science"],
-  ["Rohan Shetty", "Java, SQL, Web Development"],
-  ["Sneha Patil", "UI/UX, Figma, HTML"],
-  ["Kiran Gowda", "Python, Machine Learning"],
-  ["Megha R", "Java, React, CSS"],
-  ["Aditya Verma", "C, Python, DSA"],
-  ["Divya S", "SQL, Data Analytics"],
-  ["Vikram H", "JavaScript, Node.js"],
-  ["Nisha K", "AI, Python, Deep Learning"]
-];
+    localStorage.setItem(getUserKey("portfolio"), JSON.stringify(portfolio));
 
-function renderStudents() {
-  const list = document.getElementById("studentList");
-  list.innerHTML = "";
-  sampleStudents.forEach(student => {
-    const card = document.createElement("div");
-    card.className = "student-card";
-    card.innerHTML = `
-      <h3>${student[0]}</h3>
-      <p><b>Skills:</b> ${student[1]}</p>
-      <p>Student community member</p>
+    document.getElementById("previewName").textContent = portfolio.name || currentUser.name;
+    document.getElementById("previewDepartment").textContent = portfolio.department || "Student";
+    document.getElementById("portfolioAvatar").textContent =
+        (portfolio.name || currentUser.name).charAt(0).toUpperCase();
+
+    document.getElementById("portfolioMessage").textContent = "✓ Portfolio saved successfully!";
+}
+
+function loadPortfolio() {
+    let portfolio = {};
+
+    try {
+        portfolio = JSON.parse(localStorage.getItem(getUserKey("portfolio"))) || {};
+    } catch {
+        portfolio = {};
+    }
+
+    document.getElementById("portfolioName").value = portfolio.name || currentUser.name;
+    document.getElementById("portfolioDepartment").value = portfolio.department || "";
+    document.getElementById("portfolioAbout").value = portfolio.about || "";
+    document.getElementById("portfolioSkills").value = portfolio.skills || "";
+    document.getElementById("portfolioAchievements").value = portfolio.achievements || "";
+
+    document.getElementById("previewName").textContent = portfolio.name || currentUser.name;
+    document.getElementById("previewDepartment").textContent = portfolio.department || "Student";
+    document.getElementById("portfolioAvatar").textContent =
+        (portfolio.name || currentUser.name).charAt(0).toUpperCase();
+}
+
+function renderExploreStudents() {
+    const container = document.getElementById("exploreList");
+    const search = document.getElementById("exploreSearch").value.toLowerCase().trim();
+
+    const filtered = demoStudents.filter(student =>
+        [student.name, student.department, student.skills.join(" "), student.about]
+            .join(" ").toLowerCase().includes(search)
+    );
+
+    if (!filtered.length) {
+        container.innerHTML = '<div class="empty-state">No students found.</div>';
+        return;
+    }
+
+    container.innerHTML = filtered.map((student, index) => `
+        <div class="student-card" onclick="viewStudent(${index})">
+            <div class="student-avatar">${escapeHTML(student.name.charAt(0))}</div>
+            <h3>${escapeHTML(student.name)}</h3>
+            <p>${escapeHTML(student.department)} • ${escapeHTML(student.year)}</p>
+            <div>${student.skills.map(skill => `<span class="skill-tag">${escapeHTML(skill)}</span>`).join("")}</div>
+            <div class="card-actions"><button class="small-btn">View Profile →</button></div>
+        </div>
+    `).join("");
+}
+
+function viewStudent(index) {
+    const student = demoStudents[index];
+    if (!student) return;
+
+    document.getElementById("studentModalDetails").innerHTML = `
+        <div class="student-avatar">${escapeHTML(student.name.charAt(0))}</div>
+        <h2>${escapeHTML(student.name)}</h2>
+        <p><b>Department:</b> ${escapeHTML(student.department)}</p>
+        <p><b>Year:</b> ${escapeHTML(student.year)}</p>
+        <p><b>About:</b> ${escapeHTML(student.about)}</p>
+        <p><b>Skills:</b></p>
+        <div>${student.skills.map(skill => `<span class="skill-tag">${escapeHTML(skill)}</span>`).join("")}</div>
     `;
-    list.appendChild(card);
-  });
+
+    document.getElementById("studentModal").style.display = "flex";
 }
 
-/* PROJECT COLLABORATION */
+function closeStudentModal() {
+    document.getElementById("studentModal").style.display = "none";
+}
 
 function createTeam() {
-  const name = document.getElementById("teamProjectName").value.trim();
-  const description = document.getElementById("teamDescription").value.trim();
-  const deadline = document.getElementById("teamDeadline").value;
-  const membersText = document.getElementById("teamMembers").value.trim();
+    const name = prompt("Enter team name:");
+    if (!name || !name.trim()) return;
 
-  if (!name) return alert("Enter your team project name.");
+    const project = prompt("Enter the project your team is working on:");
+    if (!project || !project.trim()) return;
 
-  const members = membersText
-    ? membersText.split(",").map(m => m.trim()).filter(Boolean)
-    : [];
+    const memberText = prompt("Enter team member names separated by commas:", currentUser.name);
+    const members = (memberText || currentUser.name)
+        .split(",")
+        .map(member => member.trim())
+        .filter(Boolean);
 
-  data.teams.push({
-    id: Date.now(),
-    name,
-    description,
-    deadline,
-    members,
-    tasks: [],
-    files: [],
-    updates: []
-  });
+    teams.push({
+        id: Date.now(),
+        name: name.trim(),
+        project: project.trim(),
+        members,
+        tasks: []
+    });
 
-  saveData();
-  renderTeams();
-
-  document.getElementById("teamProjectName").value = "";
-  document.getElementById("teamDescription").value = "";
-  document.getElementById("teamDeadline").value = "";
-  document.getElementById("teamMembers").value = "";
+    saveUserData();
+    renderTeams();
+    updateDashboard();
 }
 
 function renderTeams() {
-  const list = document.getElementById("teamList");
-  if (!list) return;
-  list.innerHTML = "";
+    const container = document.getElementById("teamList");
 
-  data.teams.forEach(team => {
-    const completed = team.tasks.filter(t => t.done).length;
-    const total = team.tasks.length;
-    const progress = total ? Math.round(completed / total * 100) : 0;
+    if (!teams.length) {
+        container.innerHTML = '<div class="empty-state">No teams created yet. Create your first collaboration team!</div>';
+        return;
+    }
 
-    const card = document.createElement("div");
-    card.className = "team-card";
-    card.innerHTML = `
-      <h3>${escapeHTML(team.name)}</h3>
-      <p>${escapeHTML(team.description || "No project description added.")}</p>
-      <p><b>Deadline:</b> ${team.deadline || "Not set"}</p>
-      <p><b>Members:</b> ${team.members.length ? team.members.map(escapeHTML).join(", ") : "No members added"}</p>
-      <div class="team-progress"><div style="width:${progress}%"></div></div>
-      <p>${completed}/${total} tasks completed · ${progress}%</p>
-      <button class="primary-btn" onclick="openTeam(${team.id})">Manage Project</button>
-      <button class="danger-btn" onclick="deleteTeam(${team.id})">Delete</button>
-    `;
-    list.appendChild(card);
-  });
+    container.innerHTML = teams.map(team => `
+        <div class="team-card">
+            <div class="card-top"><div class="card-icon">♧</div><span class="status ongoing">Team Project</span></div>
+            <h3>${escapeHTML(team.name)}</h3>
+            <p><b>Project:</b> ${escapeHTML(team.project)}</p>
+            <p class="team-member">Members: ${team.members.map(escapeHTML).join(", ")}</p>
+            <div class="task-list">
+                <strong>Team Tasks</strong>
+                ${team.tasks.length ? team.tasks.map((task, index) => `
+                    <label class="task-row">
+                        <input type="checkbox" ${task.done ? "checked" : ""} onchange="toggleTask(${team.id},${index},this.checked)">
+                        <span>${escapeHTML(task.name)}</span>
+                    </label>
+                `).join("") : '<p>No tasks yet.</p>'}
+            </div>
+            <div class="card-actions">
+                <button class="small-btn" onclick="addTask(${team.id})">＋ Add Task</button>
+                <button class="small-btn" onclick="addTeamMember(${team.id})">＋ Add Member</button>
+                <button class="small-btn danger" onclick="deleteTeam(${team.id})">Delete Team</button>
+            </div>
+        </div>
+    `).join("");
 }
 
-function findTeam(id) {
-  return data.teams.find(t => t.id === id);
+function addTask(id) {
+    const team = teams.find(item => item.id === id);
+    if (!team) return;
+
+    const task = prompt("Enter task name:");
+    if (!task || !task.trim()) return;
+
+    team.tasks.push({ name: task.trim(), done: false });
+    saveUserData();
+    renderTeams();
 }
 
-function openTeam(id) {
-  activeTeamId = id;
-  const team = findTeam(id);
-  if (!team) return;
+function toggleTask(teamId, taskIndex, checked) {
+    const team = teams.find(item => item.id === teamId);
+    if (!team || !team.tasks[taskIndex]) return;
 
-  const completed = team.tasks.filter(t => t.done).length;
-  const progress = team.tasks.length
-    ? Math.round(completed / team.tasks.length * 100)
-    : 0;
-
-  document.getElementById("teamModal").classList.remove("hidden");
-
-  document.getElementById("teamModalContent").innerHTML = `
-    <h2>${escapeHTML(team.name)}</h2>
-    <p>${escapeHTML(team.description || "No description added.")}</p>
-    <p><b>Deadline:</b> ${team.deadline || "Not set"}</p>
-
-    <h3>Project Progress: ${progress}%</h3>
-    <div class="team-progress"><div style="width:${progress}%"></div></div>
-
-    <h3>Team Members</h3>
-    <div id="memberList"></div>
-    <input id="newMember" placeholder="Enter member name">
-    <button class="small-btn" onclick="addMember()">Add Member</button>
-
-    <hr style="margin:20px 0;border-color:#40334f">
-
-    <h3>Project Tasks</h3>
-    <div id="taskList"></div>
-    <input id="newTask" placeholder="Enter new task">
-    <input id="taskAssignee" placeholder="Assign to member (optional)">
-    <button class="primary-btn" onclick="addTask()">Add Task</button>
-
-    <hr style="margin:20px 0;border-color:#40334f">
-
-    <h3>Project Documents</h3>
-    <p>Upload PDF, PPT, PPTX or other project files.</p>
-    <input type="file" id="teamFile" accept=".pdf,.ppt,.pptx,.doc,.docx,.txt,.zip">
-    <button class="small-btn" onclick="uploadTeamFile()">Upload Document</button>
-    <div id="fileList"></div>
-
-    <hr style="margin:20px 0;border-color:#40334f">
-
-    <h3>Project Updates</h3>
-    <textarea id="newUpdate" placeholder="Write your project progress update..."></textarea>
-    <button class="primary-btn" onclick="addUpdate()">Post Update</button>
-    <div id="updateList"></div>
-  `;
-
-  renderTeamDetails();
+    team.tasks[taskIndex].done = checked;
+    saveUserData();
 }
 
-function renderTeamDetails() {
-  const team = findTeam(activeTeamId);
-  if (!team) return;
+function addTeamMember(id) {
+    const team = teams.find(item => item.id === id);
+    if (!team) return;
 
-  const memberList = document.getElementById("memberList");
-  memberList.innerHTML = team.members.length
-    ? team.members.map(m => `<div class="file-row">${escapeHTML(m)}</div>`).join("")
-    : "<p>No members added yet.</p>";
+    const name = prompt("Enter new team member name:");
+    if (!name || !name.trim()) return;
 
-  const taskList = document.getElementById("taskList");
-  taskList.innerHTML = team.tasks.length ? "" : "<p>No tasks added yet.</p>";
-
-  team.tasks.forEach(task => {
-    const item = document.createElement("div");
-    item.className = "task-item";
-
-    const check = document.createElement("input");
-    check.type = "checkbox";
-    check.checked = task.done;
-    check.addEventListener("change", () => {
-      task.done = check.checked;
-      saveData();
-      renderTeamDetails();
-      renderTeams();
-      openTeam(activeTeamId);
-    });
-
-    const label = document.createElement("span");
-    label.textContent = task.name + (task.assignee ? " — Assigned to: " + task.assignee : "");
-    if (task.done) label.className = "task-done";
-
-    const remove = document.createElement("button");
-    remove.className = "danger-btn";
-    remove.textContent = "Delete";
-    remove.addEventListener("click", () => deleteTask(task.id));
-
-    item.append(check, label, remove);
-    taskList.appendChild(item);
-  });
-
-  const fileList = document.getElementById("fileList");
-  fileList.innerHTML = team.files.length
-    ? team.files.map((file, i) => `
-      <div class="file-row">
-        📄 ${escapeHTML(file.name)}
-        <button class="danger-btn" onclick="deleteFile(${i})">Remove</button>
-      </div>
-    `).join("")
-    : "<p>No documents uploaded yet.</p>";
-
-  const updateList = document.getElementById("updateList");
-  updateList.innerHTML = team.updates.length
-    ? team.updates.map(update => `
-      <div class="update-row">
-        <b>${escapeHTML(update.date)}</b>
-        <p>${escapeHTML(update.text)}</p>
-      </div>
-    `).join("")
-    : "<p>No project updates yet.</p>";
-}
-
-function addMember() {
-  const team = findTeam(activeTeamId);
-  const input = document.getElementById("newMember");
-  const name = input.value.trim();
-  if (!name) return alert("Enter member name.");
-  team.members.push(name);
-  saveData();
-  openTeam(activeTeamId);
-}
-
-function addTask() {
-  const team = findTeam(activeTeamId);
-  const name = document.getElementById("newTask").value.trim();
-  const assignee = document.getElementById("taskAssignee").value.trim();
-
-  if (!name) return alert("Enter task name.");
-  if (assignee && !team.members.some(m => m.toLowerCase() === assignee.toLowerCase())) {
-    return alert("Add this person to team members first.");
-  }
-
-  team.tasks.push({
-    id: Date.now(),
-    name,
-    assignee,
-    done: false
-  });
-
-  saveData();
-  openTeam(activeTeamId);
-}
-
-function deleteTask(taskId) {
-  const team = findTeam(activeTeamId);
-  team.tasks = team.tasks.filter(t => t.id !== taskId);
-  saveData();
-  openTeam(activeTeamId);
-}
-
-function uploadTeamFile() {
-  const team = findTeam(activeTeamId);
-  const input = document.getElementById("teamFile");
-  const file = input.files[0];
-
-  if (!file) return alert("Choose a document first.");
-  if (file.size > 2 * 1024 * 1024) {
-    return alert("Please upload a file smaller than 2 MB.");
-  }
-
-  const reader = new FileReader();
-  reader.onload = () => {
-    team.files.push({
-      name: file.name,
-      type: file.type,
-      data: reader.result
-    });
-    saveData();
-    openTeam(activeTeamId);
-  };
-  reader.readAsDataURL(file);
-}
-
-function deleteFile(index) {
-  const team = findTeam(activeTeamId);
-  team.files.splice(index, 1);
-  saveData();
-  openTeam(activeTeamId);
-}
-
-function addUpdate() {
-  const team = findTeam(activeTeamId);
-  const input = document.getElementById("newUpdate");
-  const text = input.value.trim();
-  if (!text) return alert("Write an update first.");
-
-  team.updates.unshift({
-    text,
-    date: new Date().toLocaleString()
-  });
-
-  saveData();
-  openTeam(activeTeamId);
+    team.members.push(name.trim());
+    saveUserData();
+    renderTeams();
 }
 
 function deleteTeam(id) {
-  if (!confirm("Delete this team project and its details?")) return;
-  data.teams = data.teams.filter(t => t.id !== id);
-  saveData();
-  renderTeams();
+    if (!confirm("Delete this team?")) return;
+
+    teams = teams.filter(team => team.id !== id);
+    saveUserData();
+    renderTeams();
+    updateDashboard();
 }
 
-function closeTeamModal() {
-  document.getElementById("teamModal").classList.add("hidden");
-  activeTeamId = null;
+async function loadGithub() {
+    const username = document.getElementById("githubUsername").value.trim();
+    const container = document.getElementById("githubResults");
+
+    if (!username) {
+        alert("Please enter a GitHub username.");
+        return;
+    }
+
+    container.innerHTML = '<p>Loading repositories...</p>';
+
+    try {
+        const response = await fetch(
+            "https://api.github.com/users/" + encodeURIComponent(username) + "/repos?sort=updated&per_page=30"
+        );
+
+        if (!response.ok) {
+            throw new Error(response.status === 404 ? "GitHub user not found." : "Unable to load GitHub repositories.");
+        }
+
+        const repositories = await response.json();
+
+        if (!repositories.length) {
+            container.innerHTML = '<div class="empty-state">No public repositories found.</div>';
+            return;
+        }
+
+        container.innerHTML = `<p style="margin:18px 0;color:#bca9d2;font-size:12px;">Found ${repositories.length} public repositories.</p>` +
+            repositories.map(repo => `
+                <div class="repo-card">
+                    <h3>${escapeHTML(repo.name)}</h3>
+                    <p>${escapeHTML(repo.description || "No description available.")}</p>
+                    <p>⭐ ${repo.stargazers_count} &nbsp; • &nbsp; Forks: ${repo.forks_count} &nbsp; • &nbsp; Language: ${escapeHTML(repo.language || "Not specified")}</p>
+                    <a href="${escapeHTML(repo.html_url)}" target="_blank" rel="noopener">View on GitHub ↗</a>
+                </div>
+            `).join("");
+    } catch (error) {
+        container.innerHTML = `<p style="color:#ff929b;margin-top:15px;">${escapeHTML(error.message)} Check your internet connection and try again.</p>`;
+    }
 }
 
-/* DASHBOARD AND ANALYTICS */
+function renderAnalytics() {
+    const total = projects.length;
+    const completed = projects.filter(project => Number(project.progress) === 100).length;
+    const ongoing = total - completed;
+    const average = total
+        ? Math.round(projects.reduce((sum, project) => sum + Number(project.progress), 0) / total)
+        : 0;
 
-function updateDashboard() {
-  const projects = data.projects || [];
-  const teams = data.teams || [];
-  const allTasks = teams.flatMap(t => t.tasks || []);
-  const completed = allTasks.filter(t => t.done).length;
-  const progress = allTasks.length
-    ? Math.round(completed / allTasks.length * 100)
-    : 0;
+    document.getElementById("analyticsTotal").textContent = total;
+    document.getElementById("analyticsCompleted").textContent = completed;
+    document.getElementById("analyticsOngoing").textContent = ongoing;
+    document.getElementById("analyticsAverage").textContent = average + "%";
 
-  document.getElementById("totalProjects").textContent = projects.length;
-  document.getElementById("completedTasks").textContent = completed;
-  document.getElementById("teamProjects").textContent = teams.length;
-  document.getElementById("overallProgress").textContent = progress + "%";
+    const container = document.getElementById("analyticsList");
 
-  document.getElementById("analyticsProjects").textContent = projects.length + teams.length;
-  document.getElementById("analyticsTasks").textContent = completed;
-  document.getElementById("analyticsProgress").textContent = progress + "%";
-
-  const analytics = document.getElementById("analyticsTeams");
-  if (analytics) {
-    analytics.innerHTML = teams.length ? "" : "<p>No team projects available.</p>";
-    teams.forEach(team => {
-      const done = team.tasks.filter(t => t.done).length;
-      const total = team.tasks.length;
-      const percent = total ? Math.round(done / total * 100) : 0;
-      const row = document.createElement("div");
-      row.className = "file-row";
-      row.innerHTML = `
-        <b>${escapeHTML(team.name)}</b>
-        <div class="team-progress"><div style="width:${percent}%"></div></div>
-        <p>${percent}% complete (${done}/${total} tasks)</p>
-      `;
-      analytics.appendChild(row);
-    });
-  }
+    container.innerHTML = total ? projects.map(project => `
+        <div class="analytics-row">
+            <strong>${escapeHTML(project.title)}</strong>
+            <div class="progress-info"><span>Progress</span><span>${project.progress}%</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${project.progress}%"></div></div>
+        </div>
+    `).join("") : '<p style="color:#a49ab6;margin-top:15px;">Add projects to view analytics.</p>';
 }
 
-/* GITHUB */
+function sendMessage() {
+    const input = document.getElementById("chatInput");
+    const message = input.value.trim();
 
-async function connectGithub() {
-  const username = document.getElementById("githubUsername").value.trim();
-  const status = document.getElementById("githubStatus");
-  const repos = document.getElementById("githubRepos");
+    if (!message) return;
 
-  if (!username) return alert("Enter GitHub username.");
-  status.textContent = "Loading repositories...";
-  repos.innerHTML = "";
+    const chat = document.getElementById("chatMessages");
 
-  try {
-    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=20`);
-    if (!response.ok) throw new Error("GitHub user not found.");
-    const list = await response.json();
+    const userMessage = document.createElement("div");
+    userMessage.className = "user-message";
+    userMessage.textContent = message;
+    chat.appendChild(userMessage);
 
-    status.textContent = `Found ${list.length} public repositories.`;
-    list.forEach(repo => {
-      const item = document.createElement("div");
-      item.className = "file-row";
-      item.innerHTML = `<b>${escapeHTML(repo.name)}</b><p>${escapeHTML(repo.description || "No description")}</p>`;
-      const link = document.createElement("a");
-      link.href = repo.html_url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "View on GitHub";
-      item.appendChild(link);
-      repos.appendChild(item);
-    });
-  } catch (error) {
-    status.textContent = error.message;
-  }
+    const text = message.toLowerCase();
+    let answer = "I can help you with ProjectHub! Ask me about your projects, portfolio, student profiles, collaboration, GitHub or analytics.";
+
+    if (text.includes("hello") || text.includes("hi") || text.includes("hey")) {
+        answer = "Hello! 👋 Welcome to ProjectHub. What would you like to explore today?";
+    } else if (text.includes("project")) {
+        answer = "Open My Projects to add a project, edit its details, update its progress or delete it.";
+    } else if (text.includes("portfolio")) {
+        answer = "Go to My Portfolio to add your name, department, about section, skills and achievements. Don't forget to save!";
+    } else if (text.includes("student") || text.includes("explore")) {
+        answer = "Explore Students lets you discover sample student profiles, departments and technical skills.";
+    } else if (text.includes("collaboration") || text.includes("team") || text.includes("task")) {
+        answer = "Open Project Collaboration to create a team, add members and create or complete team tasks.";
+    } else if (text.includes("github")) {
+        answer = "Open GitHub Activity and enter a public GitHub username to explore repositories, programming languages and stars.";
+    } else if (text.includes("analytics") || text.includes("progress")) {
+        answer = "Analytics shows your total projects, completed projects and average progress. Update project progress to refresh these figures.";
+    } else if (text.includes("login") || text.includes("account")) {
+        answer = "You can create an account using Sign Up, then log in using your registered email and password.";
+    } else if (text.includes("thank")) {
+        answer = "You're welcome! Keep building amazing projects. 💜";
+    }
+
+    const botMessage = document.createElement("div");
+    botMessage.className = "bot-message";
+    botMessage.textContent = answer;
+    chat.appendChild(botMessage);
+
+    input.value = "";
+    chat.scrollTop = chat.scrollHeight;
 }
 
-/* CHATBOT - DEMO */
+function initialize() {
+    const sessionEmail = sessionStorage.getItem(SESSION_KEY);
 
-function sendChat() {
-  const input = document.getElementById("chatInput");
-  const text = input.value.trim();
-  if (!text) return;
+    if (sessionEmail) {
+        const user = readUsers().find(item => item.email === sessionEmail);
 
-  const messages = document.getElementById("chatMessages");
-  const user = document.createElement("div");
-  user.className = "user-message";
-  user.textContent = text;
-  messages.appendChild(user);
+        if (user) {
+            currentUser = user;
+            openApplication();
+            return;
+        }
 
-  const q = text.toLowerCase();
-  let answer = "You can break your project into smaller tasks, assign each task to a team member, and update progress regularly.";
+        sessionStorage.removeItem(SESSION_KEY);
+    }
 
-  if (q.includes("task")) answer = "Open Project Collaboration, select Manage Project, enter a task, choose a team member and click Add Task.";
-  else if (q.includes("deadline")) answer = "Set a project deadline while creating your team project.";
-  else if (q.includes("document") || q.includes("upload")) answer = "Open Manage Project and use the Project Documents section to upload your PDF or PPT file.";
-  else if (q.includes("progress")) answer = "Mark tasks as completed. Your project progress percentage will update automatically.";
-  else if (q.includes("team")) answer = "Create a team project and add your teammates using their names.";
-
-  const bot = document.createElement("div");
-  bot.className = "bot-message";
-  bot.textContent = answer;
-  messages.appendChild(bot);
-
-  input.value = "";
-  messages.scrollTop = messages.scrollHeight;
+    document.getElementById("authScreen").classList.remove("hidden");
+    document.getElementById("app").classList.add("hidden");
+    switchAuth("login");
 }
 
-/* SAFE TEXT DISPLAY */
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-/* START APP */
-
-if (currentEmail && getUsers()[currentEmail]) {
-  loadData();
-  openApp();
-} else {
-  document.getElementById("authScreen").classList.remove("hidden");
-  document.getElementById("app").classList.add("hidden");
-}
+initialize();
