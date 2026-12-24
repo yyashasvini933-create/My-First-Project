@@ -128,18 +128,39 @@
                         <div class="large-avatar" id="portfolioAvatar">S</div>
                         <div><h2 id="previewName">Your Name</h2><p id="previewDepartment">Student • Department</p></div>
                     </div>
+
                     <label>Full Name</label>
                     <input id="portfolioName" placeholder="Enter your full name">
+
                     <label>Department</label>
                     <input id="portfolioDepartment" placeholder="Example: AI & ML">
+
                     <label>About Me</label>
                     <textarea id="portfolioAbout" placeholder="Tell us about yourself, your interests and goals..."></textarea>
+
                     <label>Skills</label>
                     <input id="portfolioSkills" placeholder="Python, Java, HTML, CSS">
+
                     <label>Achievements</label>
                     <textarea id="portfolioAchievements" placeholder="Your certificates, awards and achievements"></textarea>
+
+                    <label>GitHub Profile URL</label>
+                    <input id="portfolioGithub" type="url" placeholder="https://github.com/username">
+
+                    <label>LinkedIn Profile URL</label>
+                    <input id="portfolioLinkedin" type="url" placeholder="https://linkedin.com/in/username">
+
+                    <label>Resume URL (optional)</label>
+                    <input id="portfolioResume" type="url" placeholder="Add a shareable resume link">
+
                     <button class="primary" onclick="savePortfolio()">Save Portfolio</button>
                     <p id="portfolioMessage" class="success-message"></p>
+
+                    <div class="portfolio-share">
+                        <strong>Public Portfolio Preview</strong>
+                        <p>Your portfolio can be viewed by other accounts in this browser.</p>
+                        <button class="small-btn" onclick="copyPortfolioLink()">Copy Portfolio Link</button>
+                    </div>
                 </div>
             </section>
 
@@ -166,6 +187,13 @@
                     <button class="primary" onclick="createTeam()">＋ Create Team</button>
                 </div>
                 <div class="info-banner">♧ Create a team, add members and keep track of your shared project tasks.</div>
+
+                <div class="collaboration-toolbar">
+                    <button class="small-btn active" id="teamListView" onclick="setTeamView('list')">List View</button>
+                    <button class="small-btn" id="teamBoardView" onclick="setTeamView('board')">Board View</button>
+                    <button class="small-btn" id="teamCalendarView" onclick="setTeamView('calendar')">Calendar View</button>
+                </div>
+
                 <div id="teamList" class="team-grid"></div>
             </section>
 
